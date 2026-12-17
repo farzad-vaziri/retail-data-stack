@@ -1,0 +1,8 @@
+retail:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      # run dbt from the repository root so the relative data/ paths resolve
+      path: "{{ env_var('DBT_DUCKDB_PATH', 'retail.duckdb') }}"
+      threads: 4

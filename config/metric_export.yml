@@ -1,0 +1,74 @@
+# Each entry = one `mf query`; the result becomes one table in the Evidence DuckDB file.
+# Every number on the BI site comes from a MetricFlow metric via this file (plus the few
+# descriptive tables listed under `warehouse_tables`).
+exports:
+  - table: m_monthly
+    metrics: [revenue, gross_profit, gross_margin_pct, orders, average_order_value, customers, units_per_order,
+              units_sold_total, new_customer_revenue, returning_customer_revenue, return_rate, return_value,
+              on_time_dispatch_rate, dispatch_to_delivery_days, shipment_count, stock_out_rate, stock_cover_days,
+              product_days, stockout_days]
+    group_by: [metric_time__month]
+    rename: {metric_time__month: month}
+  - table: m_country
+    metrics: [revenue, orders, average_order_value]
+    group_by: [metric_time__year, order__country]
+    rename: {metric_time__year: year, order__country: country}
+  - table: m_category_month
+    metrics: [revenue, gross_profit, gross_margin_pct, units_sold_total, return_value, return_rate, stock_out_rate]
+    group_by: [metric_time__month, product__category]
+    rename: {metric_time__month: month, product__category: category}
+  - table: m_category
+    metrics: [revenue, gross_profit, gross_margin_pct, units_sold_total, return_value, return_rate, stock_out_rate]
+    group_by: [product__category]
+    rename: {product__category: category}
+  - table: m_inventory_abcxyz
+    metrics: [stock_out_rate, product_days]
+    group_by: [product__abc_class, product__xyz_class]
+    rename: {product__abc_class: abc_class, product__xyz_class: xyz_class}
+  - table: m_product
+    metrics: [revenue, gross_profit, units_sold_total]
+    group_by: [product__stock_code, product__description, product__category, product__abc_class]
+    rename: {product__stock_code: stock_code, product__description: description, product__category: category, product__abc_class: abc_class}
+  - table: m_cohort_matrix
+    metrics: [customers]
+    group_by: [customer__first_order_date__month, order__months_since_first_order]
+    rename: {customer__first_order_date__month: cohort_month, order__months_since_first_order: months_since_first}
+  - table: m_order_seq
+    metrics: [customers, orders, revenue]
+    group_by: [order__order_seq]
+    rename: {order__order_seq: order_seq}
+  - table: m_cohort_month
+    metrics: [new_customers, repeat_customers, eligible_90d_customers, retained_90d_customers,
+              repeat_purchase_rate, retention_90d, simple_clv, lifetime_revenue_total]
+    group_by: [metric_time__month]
+    rename: {metric_time__month: cohort_month}
+  - table: m_cohort_country
+    metrics: [new_customers, repeat_purchase_rate, retention_90d, simple_clv]
+    group_by: [customer__first_country]
+    rename: {customer__first_country: first_country}
+  - table: m_inventory_grid
+    metrics: [stock_out_rate, stock_cover_days, product_days]
+    group_by: [metric_time__month, product__abc_class, product__xyz_class]
+    rename: {metric_time__month: month, product__abc_class: abc_class, product__xyz_class: xyz_class}
+  - table: m_inventory_category
+    metrics: [stock_out_rate, stock_cover_days]
+    group_by: [metric_time__month, product__category]
+    rename: {metric_time__month: month, product__category: category}
+  - table: m_product_counts
+    metrics: [product_count]
+    group_by: [product__abc_class, product__xyz_class]
+    rename: {product__abc_class: abc_class, product__xyz_class: xyz_class}
+  - table: m_fulfilment_dc
+    metrics: [on_time_dispatch_rate, dispatch_to_delivery_days, shipment_count]
+    group_by: [metric_time__month, shipment__distribution_centre]
+    rename: {metric_time__month: month, shipment__distribution_centre: distribution_centre}
+  - table: m_fulfilment_country
+    metrics: [on_time_dispatch_rate, dispatch_to_delivery_days, shipment_count]
+    group_by: [shipment__country]
+    rename: {shipment__country: country}
+
+# descriptive (non-metric) tables copied from the warehouse
+warehouse_tables:
+  - {table: ref_product_pairs, sql: "select * from marts.agg_product_pairs order by pair_orders desc limit 500"}
+  - {table: ref_cleaning_log, sql: "select * from staging.stg_uci_cleaning_log order by lines desc"}
+  - {table: ref_country_geo, sql: "select * from main.country_geo"}

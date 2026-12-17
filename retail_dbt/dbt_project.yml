@@ -1,0 +1,29 @@
+name: retail_dbt
+version: "1.0.0"
+profile: retail
+config-version: 2
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+vars:
+  # Cleaning rules and business definitions live in one place.
+  product_code_regex: '^[0-9]{5}[A-Za-z]{0,2}$'
+  dispatch_sla_days: 2
+  data_as_of: '2011-12-09'      # last order date in the UCI file (the data is historical)
+  retention_window_days: 90
+  max_cost_share_of_price: 0.95  # simulated cost never exceeds 95% of the price charged on a line
+
+models:
+  retail_dbt:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts

@@ -1,0 +1,176 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendar, 1 Dec 2009 - 31 Dec 2011. Peak season = 20 Oct - 20 Dec.
+    config: {contract: {enforced: true}}
+    columns:
+      - {name: date_day, data_type: date, data_tests: [unique, not_null]}
+      - {name: year_num, data_type: integer}
+      - {name: quarter_num, data_type: integer}
+      - {name: month_start, data_type: date}
+      - {name: month_num, data_type: integer}
+      - {name: week_start, data_type: date}
+      - {name: day_name, data_type: varchar}
+      - {name: is_weekend, data_type: boolean}
+      - {name: is_peak_season, data_type: boolean}
+
+  - name: dim_products
+    description: >
+      One row per product (stock code) that sold. category is a keyword heuristic. unit_cost_gbp is SIMULATED.
+      ABC by cumulative revenue share (A up to 80%, B up to 95%, C rest). XYZ by coefficient of variation of
+      monthly units over the months between first and last sale (X < 0.5, Y < 1.0, else Z; under 6 active months = Z).
+    config: {contract: {enforced: true}}
+    columns:
+      - {name: stock_code, data_type: varchar, data_tests: [unique, not_null]}
+      - {name: description, data_type: varchar}
+      - name: category
+        data_type: varchar
+        data_tests:
+          - not_null
+      - {name: median_price_gbp, data_type: double}
+      - {name: unit_cost_gbp, data_type: double, description: SIMULATED}
+      - {name: first_sold_date, data_type: date}
+      - {name: last_sold_date, data_type: date}
+      - {name: units_sold, data_type: bigint}
+      - {name: revenue_gbp, data_type: double}
+      - name: abc_class
+        data_type: varchar
+        data_tests: [{accepted_values: {arguments: {values: [A, B, C]}}}]
+      - name: xyz_class
+        data_type: varchar
+        data_tests: [{accepted_values: {arguments: {values: [X, Y, Z]}}}]
+
+  - name: dim_customers
+    description: >
+      One row per customer id (a number; no names or addresses exist). Customer-level rows are never published,
+      only aggregates. first_order_* is the first order seen in the data (left-censored at Dec 2009).
+      90-day retention = a second order within 90 days of the first, among customers whose first order is at least
+      90 days before the end of the data.
+    config: {contract: {enforced: true}}
+    columns:
+      - {name: customer_id, data_type: bigint, data_tests: [unique, not_null]}
+      - {name: first_order_date, data_type: date, data_tests: [not_null]}
+      - {name: first_order_month, data_type: date}
+      - {name: first_country, data_type: varchar}
+      - {name: last_order_date, data_type: date}
+      - {name: orders, data_type: bigint}
+      - {name: lifetime_revenue_gbp, data_type: double}
+      - {name: lifetime_margin_gbp, data_type: double, description: Uses SIMULATED cost}
+      - {name: units, data_type: bigint}
+      - {name: is_repeat_customer, data_type: integer}
+      - {name: eligible_90d, data_type: integer}
+      - {name: retained_90d, data_type: integer}
+
+  - name: fct_orders
+    description: One row per sales invoice. Cost and margin use SIMULATED unit cost.
+    config: {contract: {enforced: true}}
+    columns:
+      - {name: invoice_no, data_type: varchar, data_tests: [unique, not_null]}
+      - {name: order_ts, data_type: timestamp}
+      - {name: order_date, data_type: date, data_tests: [not_null]}
+      - name: customer_id
+        data_type: bigint
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_customers'), field: customer_id}}
+      - {name: country, data_type: varchar}
+      - {name: line_count, data_type: bigint}
+      - {name: units, data_type: bigint}
+      - {name: revenue_gbp, data_type: double}
+      - {name: cost_gbp, data_type: double}
+      - {name: gross_margin_gbp, data_type: double}
+      - {name: order_seq, data_type: bigint}
+      - name: customer_type
+        data_type: varchar
+        data_tests: [{accepted_values: {arguments: {values: [new, returning, unknown]}}}]
+      - {name: days_since_prev_order, data_type: bigint}
+      - {name: months_since_first_order, data_type: bigint, description: Whole months between the order month and the customer's first-order month (null for orders without a customer id)}
+
+  - name: fct_order_items
+    description: One row per sold invoice line (returns are in fct_returns).
+    config: {contract: {enforced: true}}
+    columns:
+      - {name: line_id, data_type: bigint, data_tests: [unique, not_null]}
+      - name: invoice_no
+        data_type: varchar
+        data_tests:
+          - relationships: {arguments: {to: ref('fct_orders'), field: invoice_no}}
+      - {name: order_date, data_type: date}
+      - name: stock_code
+        data_type: varchar
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_products'), field: stock_code}}
+      - {name: customer_id, data_type: bigint}
+      - {name: country, data_type: varchar}
+      - {name: quantity, data_type: bigint}
+      - {name: unit_price_gbp, data_type: double}
+      - {name: revenue_gbp, data_type: double}
+      - {name: cost_gbp, data_type: double}
+      - {name: gross_margin_gbp, data_type: double}
+      - {name: customer_type, data_type: varchar}
+
+  - name: fct_returns
+    description: One row per return (cancellation) line, with a match to earlier purchases where possible. REAL.
+    config: {contract: {enforced: true}}
+    columns:
+      - {name: line_id, data_type: bigint, data_tests: [unique, not_null]}
+      - {name: return_invoice_no, data_type: varchar}
+      - {name: return_date, data_type: date}
+      - name: stock_code
+        data_type: varchar
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_products'), field: stock_code}, config: {severity: warn}}
+      - {name: customer_id, data_type: bigint}
+      - {name: country, data_type: varchar}
+      - {name: returned_units, data_type: bigint}
+      - {name: refund_gbp, data_type: double}
+      - {name: match_status, data_type: varchar}
+      - {name: original_invoice_no, data_type: varchar}
+
+  - name: fct_shipments
+    description: SIMULATED shipments, one row per invoice. On time = dispatched within the SLA (2 days of the order).
+    config: {contract: {enforced: true}}
+    columns:
+      - name: invoice_no
+        data_type: varchar
+        data_tests:
+          - unique
+          - not_null
+          - relationships: {arguments: {to: ref('fct_orders'), field: invoice_no}}
+      - {name: order_date, data_type: date}
+      - {name: country, data_type: varchar}
+      - {name: distribution_centre, data_type: varchar}
+      - {name: ordered_ts, data_type: timestamp}
+      - {name: dispatched_ts, data_type: timestamp}
+      - {name: delivered_ts, data_type: timestamp}
+      - {name: dispatch_hours, data_type: double}
+      - {name: delivery_days, data_type: double}
+      - {name: dispatched_on_time, data_type: integer}
+      - {name: is_peak_order, data_type: boolean}
+
+  - name: fct_inventory_daily
+    description: SIMULATED end-of-day stock per product and day, within each product's active selling window.
+    config: {contract: {enforced: true}}
+    columns:
+      - name: stock_code
+        data_type: varchar
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_products'), field: stock_code}}
+      - {name: stock_date, data_type: date, data_tests: [not_null]}
+      - {name: on_hand_units, data_type: bigint}
+      - {name: demand_units, data_type: bigint}
+      - {name: unmet_units, data_type: bigint}
+      - {name: is_stockout, data_type: integer, description: 1 when demand that day could not be fully met}
+      - {name: avg_daily_demand_28d, data_type: double}
+
+  - name: agg_product_pairs
+    description: >
+      Pairs of A/B-class products bought in the same invoice (invoices with at most 60 such products; pairs in
+      at least 30 orders). lift = how much more often the pair appears together than if bought independently.
+      A descriptive analysis, not a metric. REAL sales data.
+    columns:
+      - name: pair_orders
+        data_tests: [not_null]
+      - name: lift
+        data_tests: [not_null]

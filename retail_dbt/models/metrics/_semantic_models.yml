@@ -1,0 +1,123 @@
+version: 2
+
+semantic_models:
+  - name: order_items
+    description: One row per sold invoice line. Revenue is REAL; cost and gross profit use SIMULATED unit cost.
+    model: ref('fct_order_items')
+    defaults: {agg_time_dimension: order_date}
+    entities:
+      - {name: order_item, type: primary, expr: line_id}
+      - {name: order, type: foreign, expr: invoice_no}
+      - {name: customer, type: foreign, expr: customer_id}
+      - {name: product, type: foreign, expr: stock_code}
+    dimensions:
+      - {name: order_date, type: time, type_params: {time_granularity: day}}
+      - {name: country, type: categorical}
+      - {name: customer_type, type: categorical, description: "new = customer's first order seen; returning = later orders; unknown = no customer id"}
+    measures:
+      - {name: revenue, agg: sum, expr: revenue_gbp, description: "Gross sales in GBP (REAL), before returns"}
+      - {name: cost, agg: sum, expr: cost_gbp, description: SIMULATED cost of goods sold in GBP}
+      - {name: gross_profit, agg: sum, expr: gross_margin_gbp, description: Revenue minus SIMULATED cost}
+      - {name: units_sold, agg: sum, expr: quantity}
+
+  - name: orders
+    description: One row per sales invoice (REAL).
+    model: ref('fct_orders')
+    defaults: {agg_time_dimension: order_date}
+    entities:
+      - {name: order, type: primary, expr: invoice_no}
+      - {name: customer, type: foreign, expr: customer_id}
+    dimensions:
+      - {name: order_date, type: time, type_params: {time_granularity: day}}
+      - {name: country, type: categorical}
+      - {name: customer_type, type: categorical}
+      - {name: order_seq, type: categorical, description: "1 = the customer's first order seen, 2 = second, ..."}
+      - {name: months_since_first_order, type: categorical}
+    measures:
+      - {name: order_count, agg: sum, expr: "1", description: Number of sales invoices}
+      - {name: active_customers, agg: count_distinct, expr: customer_id, description: "Distinct customers with an order (orders without a customer id are excluded)"}
+
+  - name: customers
+    description: One row per customer id, indexed by the date of the first order seen. Aggregates only are ever published.
+    model: ref('dim_customers')
+    defaults: {agg_time_dimension: first_order_date}
+    entities:
+      - {name: customer, type: primary, expr: customer_id}
+    dimensions:
+      - {name: first_order_date, type: time, type_params: {time_granularity: day}}
+      - {name: first_country, type: categorical}
+    measures:
+      - {name: new_customer_count, agg: sum, expr: "1"}
+      - {name: repeat_customer_count, agg: sum, expr: is_repeat_customer}
+      - {name: eligible_90d_count, agg: sum, expr: eligible_90d}
+      - {name: retained_90d_count, agg: sum, expr: retained_90d}
+      - {name: lifetime_revenue, agg: sum, expr: lifetime_revenue_gbp}
+
+  - name: products
+    description: One row per product with category and ABC / XYZ class. Dimension-only model.
+    model: ref('dim_products')
+    defaults: {agg_time_dimension: first_sold_date}
+    entities:
+      - {name: product, type: primary, expr: stock_code}
+    dimensions:
+      - {name: first_sold_date, type: time, type_params: {time_granularity: day}}
+      - {name: stock_code, type: categorical}
+      - {name: description, type: categorical}
+      - {name: category, type: categorical}
+      - {name: abc_class, type: categorical}
+      - {name: xyz_class, type: categorical}
+    measures:
+      - {name: product_count, agg: sum, expr: "1"}
+
+  - name: returns
+    description: One row per return (cancellation) line (REAL).
+    model: ref('fct_returns')
+    defaults: {agg_time_dimension: return_date}
+    entities:
+      - {name: return_line, type: primary, expr: line_id}
+      - {name: customer, type: foreign, expr: customer_id}
+      - {name: product, type: foreign, expr: stock_code}
+    dimensions:
+      - {name: return_date, type: time, type_params: {time_granularity: day}}
+      - {name: country, type: categorical}
+      - {name: match_status, type: categorical}
+    measures:
+      - {name: return_value, agg: sum, expr: refund_gbp}
+      - {name: returned_units, agg: sum, expr: returned_units}
+
+  - name: shipments
+    description: One row per invoice, SIMULATED dispatch and delivery.
+    model: ref('fct_shipments')
+    defaults: {agg_time_dimension: order_date}
+    entities:
+      - {name: shipment, type: primary, expr: invoice_no}
+    dimensions:
+      - {name: order_date, type: time, type_params: {time_granularity: day}}
+      - {name: country, type: categorical}
+      - {name: distribution_centre, type: categorical}
+    measures:
+      - {name: shipment_count, agg: sum, expr: "1"}
+      - {name: on_time_shipments, agg: sum, expr: dispatched_on_time}
+      - {name: avg_delivery_days, agg: average, expr: delivery_days}
+      - {name: avg_dispatch_hours, agg: average, expr: dispatch_hours}
+
+  - name: inventory
+    description: SIMULATED end-of-day stock per product and day.
+    model: ref('fct_inventory_daily')
+    defaults: {agg_time_dimension: stock_date}
+    primary_entity: product_day
+    entities:
+      - {name: product, type: foreign, expr: stock_code}
+    dimensions:
+      - {name: stock_date, type: time, type_params: {time_granularity: day}}
+    measures:
+      - {name: stockout_days, agg: sum, expr: is_stockout}
+      - {name: product_days, agg: sum, expr: "1"}
+      - name: on_hand_units
+        agg: sum
+        expr: on_hand_units
+        non_additive_dimension: {name: stock_date, window_choice: max, window_groupings: [product]}
+      - name: avg_daily_demand
+        agg: sum
+        expr: avg_daily_demand_28d
+        non_additive_dimension: {name: stock_date, window_choice: max, window_groupings: [product]}

@@ -1,0 +1,143 @@
+version: 2
+
+metrics:
+  # ---- the 15 headline metrics (label starts with the number) ----
+  - name: revenue
+    label: "01 Revenue"
+    description: Gross sales in GBP (REAL), before returns.
+    type: simple
+    type_params: {measure: revenue}
+  - name: gross_margin_pct
+    label: "02 Gross margin %"
+    description: Gross profit / revenue. Uses SIMULATED unit cost.
+    type: ratio
+    type_params: {numerator: gross_profit, denominator: revenue}
+  - name: average_order_value
+    label: "03 Average order value"
+    type: ratio
+    type_params: {numerator: revenue, denominator: orders}
+  - name: orders
+    label: "04 Orders"
+    type: simple
+    type_params: {measure: order_count}
+  - name: customers
+    label: "05 Active customers"
+    description: Distinct customers who ordered in the period.
+    type: simple
+    type_params: {measure: active_customers}
+  - name: repeat_purchase_rate
+    label: "06 Repeat-purchase rate"
+    description: Share of customers (by first-order period) who ordered at least twice.
+    type: ratio
+    type_params: {numerator: repeat_customers, denominator: new_customers}
+  - name: retention_90d
+    label: "07 90-day retention"
+    description: Share of customers who ordered again within 90 days of their first order (cohorts at least 90 days old).
+    type: ratio
+    type_params: {numerator: retained_90d_customers, denominator: eligible_90d_customers}
+  - name: return_rate
+    label: "08 Return rate"
+    description: Value of returns (cancellation invoices) / gross revenue, same period (REAL).
+    type: ratio
+    type_params: {numerator: return_value, denominator: revenue}
+  - name: stock_cover_days
+    label: "09 Stock cover (days)"
+    description: Period-end units on hand / average daily demand (trailing 28 days). SIMULATED.
+    type: ratio
+    type_params: {numerator: on_hand_units, denominator: avg_daily_demand}
+  - name: stock_out_rate
+    label: "10 Stock-out rate"
+    description: Product-days with unmet demand / product-days. SIMULATED.
+    type: ratio
+    type_params: {numerator: stockout_days, denominator: product_days}
+  - name: on_time_dispatch_rate
+    label: "11 On-time dispatch rate"
+    description: Share of orders dispatched within 2 days of the order (SLA = 2 days). SIMULATED.
+    type: ratio
+    type_params: {numerator: on_time_shipments, denominator: shipment_count}
+  - name: dispatch_to_delivery_days
+    label: "12 Dispatch-to-delivery days"
+    description: Average days from dispatch to delivery. SIMULATED.
+    type: simple
+    type_params: {measure: avg_delivery_days}
+  - name: simple_clv
+    label: "13 Simple customer lifetime value"
+    description: Average revenue per customer over the whole period seen (historical, not predictive), by first-order cohort.
+    type: ratio
+    type_params: {numerator: lifetime_revenue_total, denominator: new_customers}
+  - name: new_customer_revenue
+    label: "14a New-customer revenue"
+    type: simple
+    type_params: {measure: revenue}
+    filter: "{{ Dimension('order_item__customer_type') }} = 'new'"
+  - name: returning_customer_revenue
+    label: "14b Returning-customer revenue"
+    type: simple
+    type_params: {measure: revenue}
+    filter: "{{ Dimension('order_item__customer_type') }} = 'returning'"
+  - name: units_per_order
+    label: "15 Units per order"
+    type: ratio
+    type_params: {numerator: units_sold_total, denominator: orders}
+
+  # ---- supporting metrics ----
+  - name: gross_profit
+    label: "Gross profit (supporting)"
+    type: simple
+    type_params: {measure: gross_profit}
+  - name: units_sold_total
+    label: "Units sold (supporting)"
+    type: simple
+    type_params: {measure: units_sold}
+  - name: new_customers
+    label: "New customers (supporting)"
+    type: simple
+    type_params: {measure: new_customer_count}
+  - name: repeat_customers
+    label: "Repeat customers (supporting)"
+    type: simple
+    type_params: {measure: repeat_customer_count}
+  - name: eligible_90d_customers
+    label: "Customers eligible for 90-day retention (supporting)"
+    type: simple
+    type_params: {measure: eligible_90d_count}
+  - name: retained_90d_customers
+    label: "Customers retained at 90 days (supporting)"
+    type: simple
+    type_params: {measure: retained_90d_count}
+  - name: lifetime_revenue_total
+    label: "Lifetime revenue (supporting)"
+    type: simple
+    type_params: {measure: lifetime_revenue}
+  - name: return_value
+    label: "Return value (supporting)"
+    type: simple
+    type_params: {measure: return_value}
+  - name: shipment_count
+    label: "Shipments (supporting)"
+    type: simple
+    type_params: {measure: shipment_count}
+  - name: on_time_shipments
+    label: "On-time shipments (supporting)"
+    type: simple
+    type_params: {measure: on_time_shipments}
+  - name: stockout_days
+    label: "Stock-out product-days (supporting)"
+    type: simple
+    type_params: {measure: stockout_days}
+  - name: product_days
+    label: "Product-days (supporting)"
+    type: simple
+    type_params: {measure: product_days}
+  - name: on_hand_units
+    label: "On-hand units, period end (supporting)"
+    type: simple
+    type_params: {measure: on_hand_units}
+  - name: avg_daily_demand
+    label: "Average daily demand (supporting)"
+    type: simple
+    type_params: {measure: avg_daily_demand}
+  - name: product_count
+    label: "Products (supporting)"
+    type: simple
+    type_params: {measure: product_count}

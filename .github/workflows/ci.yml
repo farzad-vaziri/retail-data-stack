@@ -1,0 +1,73 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DBT_PROFILES_DIR: ${{ github.workspace }}/retail_dbt
+      DBT_DUCKDB_PATH: ${{ github.workspace }}/retail.duckdb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: dbt build (models, tests, contracts)
+        run: dbt build --project-dir retail_dbt
+      - name: MetricFlow config check
+        run: |
+          dbt parse --project-dir retail_dbt
+          cd retail_dbt && mf validate-configs
+      - name: Python tests (includes metric cross-check)
+        run: python -m pytest -q
+      - name: Export metrics for the site
+        run: |
+          python scripts/export_metrics.py --warehouse "$DBT_DUCKDB_PATH"
+          python scripts/dbt_coverage.py --csv-dir evidence/sources/retail
+      - name: dbt docs
+        run: dbt docs generate --project-dir retail_dbt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: evidence/package-lock.json
+      - name: Build Evidence site
+        working-directory: evidence
+        run: |
+          npm ci
+          npx evidence sources
+          npx evidence build
+      - name: Add dbt docs under /docs/
+        run: |
+          mkdir -p evidence/build/docs
+          cp retail_dbt/target/index.html retail_dbt/target/manifest.json retail_dbt/target/catalog.json evidence/build/docs/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: evidence/build
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

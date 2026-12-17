@@ -1,0 +1,50 @@
+# All parameters of the simulated operations layer (seed 42). Edit here, re-run
+# `python scripts/simulate_operations.py`, rebuild with dbt. Everything this file
+# drives is SIMULATED and labelled as such on the site.
+seed: 42
+
+# A product line is any stock code matching this pattern (5 digits + optional
+# letters). Postage, manual entries, bank charges, samples, vouchers, test and
+# "DCGS" web-shop codes do not match and are excluded everywhere (see stg_uci_lines).
+product_code_regex: '^[0-9]{5}[A-Za-z]{0,2}$'
+
+unit_cost:
+  # cost = cost_ratio x anchor price, where the anchor is this quantile of the product's observed
+  # selling prices (low end, because bulk lines sell at big discounts). The ratio depends on the
+  # price band of the median price (upper bound in GBP -> mean ratio). Noise is lognormal per product.
+  anchor_quantile: 0.10
+  bands:
+    - {max_price: 1.0,  mean_ratio: 0.72}
+    - {max_price: 3.0,  mean_ratio: 0.66}
+    - {max_price: 8.0,  mean_ratio: 0.60}
+    - {max_price: 1000000000, mean_ratio: 0.55}
+  noise_sigma: 0.10
+  min_ratio: 0.20
+  max_ratio: 0.85
+
+shipments:
+  # fictional distribution centres; destination countries are routed to one of them
+  dc_uk: DC-UK
+  dc_eu: DC-EU
+  eu_countries: [Austria, Belgium, Bulgaria, Croatia, Cyprus, Czech Republic, Denmark,
+    EIRE, European Community, Finland, France, Germany, Greece, Hungary, Italy, Lithuania,
+    Malta, Netherlands, Poland, Portugal, Romania, Slovakia, Slovenia, Spain, Sweden,
+    Switzerland, Norway, Iceland, Channel Islands]
+  dispatch_sla_days: 2            # "on time" = dispatched within this many days of the order
+  dispatch_lag_hours: {shape: 2.0, scale: 12.0}   # gamma, off-peak
+  peak:                            # late-dispatch spike in the pre-Christmas peak
+    start_month_day: [10, 20]
+    end_month_day: [12, 20]
+    spike_probability: 0.32
+    spike_mean_hours: 60.0
+  transit_days:                    # base days dispatch -> delivery by destination group
+    uk: 2.0
+    near_eu: 4.0
+    far_eu: 6.0
+    rest_of_world: 10.0
+  transit_gamma_shape: 3.0
+
+inventory:
+  lead_time_days: [5, 10]          # per product, uniform integer
+  service_z: 1.28                  # safety factor in s = mu*L + z*sigma*sqrt(L)
+  review_cover_days: 14            # S = s + mu*review_cover_days

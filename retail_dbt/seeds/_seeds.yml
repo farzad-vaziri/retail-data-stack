@@ -1,0 +1,16 @@
+version: 2
+seeds:
+  - name: product_category_keywords
+    description: >
+      Keyword rules for the simple product category in dim_products. The lowest priority number whose keyword
+      appears in the product description wins; no match = "Other". A rough, documented heuristic, not a catalogue.
+    columns:
+      - name: keyword
+        data_tests: [unique, not_null]
+      - name: priority
+        data_tests: [unique, not_null]
+  - name: country_geo
+    description: Approximate country centroids (latitude, longitude) used only to place bubbles on the fulfilment map. Countries without a place (Unspecified, European Community) are left out.
+    columns:
+      - name: country
+        data_tests: [unique, not_null]

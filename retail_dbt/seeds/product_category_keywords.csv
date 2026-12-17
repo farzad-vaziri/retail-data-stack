@@ -1,0 +1,77 @@
+priority,keyword,category
+10,CHRISTMAS,Christmas & seasonal
+11,XMAS,Christmas & seasonal
+12,SANTA,Christmas & seasonal
+13,EASTER,Christmas & seasonal
+14,ADVENT,Christmas & seasonal
+20,CANDLE,Candles & lighting
+21,LANTERN,Candles & lighting
+22,LIGHT,Candles & lighting
+23,LAMP,Candles & lighting
+24,T-LIGHT,Candles & lighting
+25,TEALIGHT,Candles & lighting
+30,MUG,Kitchen & dining
+31,CUP,Kitchen & dining
+32,TEAPOT,Kitchen & dining
+33,CAKE,Kitchen & dining
+34,BAKING,Kitchen & dining
+35,PLATE,Kitchen & dining
+36,BOWL,Kitchen & dining
+37,SPOON,Kitchen & dining
+38,JAR,Kitchen & dining
+39,TEA ,Kitchen & dining
+40,TIN,Kitchen & dining
+41,APRON,Kitchen & dining
+42,KITCHEN,Kitchen & dining
+50,BAG,Bags & accessories
+51,PURSE,Bags & accessories
+52,UMBRELLA,Bags & accessories
+53,WALLET,Bags & accessories
+60,NECKLACE,Jewellery & hair
+61,BRACELET,Jewellery & hair
+62,EARRING,Jewellery & hair
+63,BEAD,Jewellery & hair
+64,HAIR,Jewellery & hair
+65,RING,Jewellery & hair
+70,CARD,Cards & stationery
+71,WRAP,Cards & stationery
+72,RIBBON,Cards & stationery
+73,NOTEBOOK,Cards & stationery
+74,PENCIL,Cards & stationery
+75,PEN ,Cards & stationery
+76,STICKER,Cards & stationery
+77,PAPER,Cards & stationery
+78,GIFT TAG,Cards & stationery
+80,TOY,Toys & games
+81,DOLL,Toys & games
+82,GAME,Toys & games
+83,PUZZLE,Toys & games
+84,CHILDREN,Toys & games
+85,CHILD,Toys & games
+86,KIDS,Toys & games
+87,SPACEBOY,Toys & games
+88,DOLLY,Toys & games
+90,GARDEN,Garden & outdoor
+91,BIRD,Garden & outdoor
+92,PLANT,Garden & outdoor
+93,FLOWER,Garden & outdoor
+94,WATERING,Garden & outdoor
+95,PICNIC,Garden & outdoor
+100,BOX,Storage & organising
+101,BASKET,Storage & organising
+102,STORAGE,Storage & organising
+103,HOOK,Storage & organising
+104,RACK,Storage & organising
+105,TIDY,Storage & organising
+106,DRAWER,Storage & organising
+107,HOLDER,Storage & organising
+110,CUSHION,Home décor
+111,FRAME,Home décor
+112,CLOCK,Home décor
+113,MIRROR,Home décor
+114,SIGN,Home décor
+115,HEART,Home décor
+116,DOOR,Home décor
+117,WALL,Home décor
+118,VINTAGE,Home décor
+119,DECORATION,Home décor

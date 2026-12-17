@@ -1,0 +1,5 @@
+outcome,lines,pct_of_raw_lines
+kept,1021126,95.667
+duplicate_line,34337,3.217
+non_product_code,5980,0.56
+non_positive_price,5928,0.555

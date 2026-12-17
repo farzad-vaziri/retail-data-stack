@@ -1,0 +1,32 @@
+version: 2
+models:
+  - name: int_order_lines
+    description: Sales lines with SIMULATED unit cost and margin (revenue is real).
+    columns:
+      - name: line_id
+        data_tests: [unique, not_null]
+      - name: unit_cost_gbp
+        data_tests: [not_null]
+  - name: int_orders
+    description: One row per sales invoice.
+    columns:
+      - name: invoice_no
+        data_tests: [unique, not_null]
+  - name: int_customer_first_order
+    description: First order seen in the data per customer (left-censored at Dec 2009).
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+  - name: int_returns_matched
+    description: Returns matched to earlier purchases of the same product by the same customer.
+    columns:
+      - name: line_id
+        data_tests: [unique, not_null]
+      - name: match_status
+        data_tests:
+          - accepted_values: {arguments: {values: [matched, partial, unmatched, no_customer]}}
+  - name: int_shipment_legs
+    description: SIMULATED shipment legs.
+    columns:
+      - name: invoice_no
+        data_tests: [unique, not_null]

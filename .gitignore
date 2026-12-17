@@ -1,0 +1,22 @@
+# data & secrets
+data/raw_download/
+*.duckdb
+*.duckdb.wal
+*.json
+!package.json
+!package-lock.json
+!evidence/**/package.json
+.env
+*.pem
+*.key
+application_default_credentials*
+# build output
+target/
+dbt_packages/
+logs/
+node_modules/
+build/
+.evidence/
+__pycache__/
+.pytest_cache/
+.venv/

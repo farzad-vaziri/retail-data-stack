@@ -1,0 +1,22 @@
+deployment:
+  basePath: /retail-data-stack
+plugins:
+  components:
+    '@evidence-dev/core-components': {}
+  datasources:
+    '@evidence-dev/csv': {}
+appearance:
+  default: system
+  switcher: true
+theme:
+  colors:
+    primary:
+      light: '#1f5f8b'
+      dark: '#7db4dd'
+    accent:
+      light: '#1f5f8b'
+      dark: '#7db4dd'
+  colorPalettes:
+    default:
+      light: ['#1f5f8b', '#e08a2c', '#3f9168', '#b5546b', '#7a6bb5', '#9aa3ad']
+      dark: ['#7db4dd', '#f0a550', '#6cc197', '#e08ba0', '#a89bdf', '#b8c0c8']

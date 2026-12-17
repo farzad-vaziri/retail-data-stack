@@ -1,0 +1,49 @@
+version: 2
+
+sources:
+  - name: uci_retail
+    description: >
+      REAL sales. Freshness is evaluated against a fixed historical "as of" date, not today (the data is
+      an archive), so thresholds are deliberately huge: the check documents the policy without failing.
+      UCI "Online Retail II" (CC BY 4.0): invoice lines of a UK online gift retailer,
+      1 Dec 2009 - 9 Dec 2011. Downloaded by scripts/get_data.py and stored as Parquet.
+      Source of the dataset: https://archive.ics.uci.edu/dataset/502/online+retail+ii
+    meta:
+      external_location: "data/uci_online_retail_ii.parquet"
+    freshness:
+      warn_after: {count: 400000, period: day}   # historical data: see note below
+      error_after: {count: 800000, period: day}
+    loaded_at_field: "invoice_ts"
+    tables:
+      - name: online_retail_lines
+        identifier: online_retail_lines
+        meta:
+          external_location: "data/uci_online_retail_ii.parquet"
+        description: One row per invoice line as published by UCI (all rows, before any cleaning).
+        columns:
+          - name: invoice_no
+            description: Invoice number. A leading "C" marks a cancellation (return).
+          - name: stock_code
+          - name: description
+          - name: quantity
+          - name: invoice_ts
+          - name: unit_price_gbp
+          - name: customer_id
+            description: Numeric customer id (not personal data). Null for about a fifth of lines.
+          - name: country
+
+  - name: sim_ops
+    description: >
+      SIMULATED operations data (seed 42, parameters in config/simulation.yml), generated from the
+      real order lines by scripts/simulate_operations.py. Costs, shipments and stock are invented;
+      see the page "How the operations data was simulated".
+    tables:
+      - name: sim_unit_costs
+        meta: {external_location: "data/sim/sim_unit_costs.parquet"}
+        description: SIMULATED unit cost per product.
+      - name: sim_shipments
+        meta: {external_location: "data/sim/sim_shipments.parquet"}
+        description: SIMULATED dispatch and delivery timestamps per invoice.
+      - name: sim_inventory_daily
+        meta: {external_location: "data/sim/sim_inventory_daily.parquet"}
+        description: SIMULATED end-of-day stock per product from an (s, S) replenishment policy.

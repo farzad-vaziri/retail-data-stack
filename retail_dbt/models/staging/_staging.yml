@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: stg_uci_lines_classified
+    description: Raw lines with the first cleaning rule each breaks (null = kept). Real data.
+    columns:
+      - name: raw_row_id
+        data_tests: [unique, not_null]
+      - name: drop_reason
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [duplicate_line, non_product_code, non_positive_price, cancellation_with_positive_qty, sale_with_non_positive_qty]
+              config: {where: "drop_reason is not null"}
+  - name: stg_uci_lines
+    description: >
+      Cleaned UCI invoice lines (REAL). Rules: exact duplicate lines dropped (the two Excel sheets overlap);
+      non-product stock codes dropped (postage, manual, bank charges, samples, vouchers, test and web-shop codes);
+      zero/negative prices dropped; cancellations kept as returns; sign-inconsistent lines dropped.
+      About a fifth of lines have no customer id: they count for revenue but not for customer metrics.
+    columns:
+      - name: line_id
+        data_tests: [unique, not_null]
+      - name: invoice_no
+        data_tests: [not_null]
+      - name: stock_code
+        data_tests: [not_null]
+      - name: quantity
+        data_tests: [not_null]
+      - name: unit_price_gbp
+        data_tests: [not_null]
+      - name: country
+        data_tests: [not_null]
+  - name: stg_uci_cleaning_log
+    description: Lines removed by each cleaning rule.
+    columns:
+      - name: outcome
+        data_tests: [unique, not_null]
+  - name: stg_sim_unit_costs
+    description: SIMULATED unit cost per product.
+    columns:
+      - name: stock_code
+        data_tests: [unique, not_null]
+      - name: unit_cost_gbp
+        data_tests: [not_null]
+  - name: stg_sim_shipments
+    description: SIMULATED dispatch and delivery times per invoice.
+    columns:
+      - name: invoice_no
+        data_tests: [unique, not_null]
+      - name: distribution_centre
+        data_tests:
+          - accepted_values: {arguments: {values: [DC-UK, DC-EU]}}
+  - name: stg_sim_inventory_daily
+    description: SIMULATED end-of-day stock per product.
+    columns:
+      - name: stock_code
+        data_tests: [not_null]
+      - name: on_hand_units
+        data_tests: [not_null]
